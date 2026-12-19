@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cindy Trash · ⚡ 90秒極速刷分模式</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&family=Nunito:wght@700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="candy-sky" aria-hidden="true">
+    <div class="sky-cloud sky-cloud--1"></div>
+    <div class="sky-cloud sky-cloud--2"></div>
+    <div class="sky-cloud sky-cloud--3"></div>
+    <div class="sky-cloud sky-cloud--4"></div>
+    <span class="sky-bokeh sky-bokeh--1"></span>
+    <span class="sky-bokeh sky-bokeh--2"></span>
+    <span class="sky-bokeh sky-bokeh--3"></span>
+    <span class="sky-bokeh sky-bokeh--4"></span>
+    <span class="sky-bokeh sky-bokeh--5"></span>
+    <span class="sky-bokeh sky-bokeh--6"></span>
+    <span class="sky-star sky-star--1">✦</span>
+    <span class="sky-star sky-star--2">★</span>
+    <span class="sky-star sky-star--3">✦</span>
+    <span class="sky-star sky-star--4">★</span>
+    <span class="sky-star sky-star--5">✦</span>
+    <span class="sky-star sky-star--6">★</span>
+    <span class="sky-star sky-star--7">✦</span>
+    <span class="sky-star sky-star--8">★</span>
+  </div>
+
+  <main class="app-shell">
+    <header class="game-header">
+      <div class="title-group">
+        <span class="title-badge" aria-hidden="true">
+          <span class="title-candy">🍬</span>
+          <span class="title-crown">⚡</span>
+        </span>
+        <div class="title-text">
+          <div class="title-row">
+            <h1 class="game-title" data-text="Cindy Trash">Cindy Trash</h1>
+            <span class="mode-badge">⚡ 極速刷分模式</span>
+          </div>
+          <p class="game-subtitle">90秒極速連消刷分挑戰</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button
+          id="sound-btn"
+          class="icon-btn"
+          type="button"
+          aria-pressed="false"
+          aria-label="切換音效"
+          title="切換音效"
+        >
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">音效開</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="dashboard-card" class="dashboard-card" aria-label="遊戲儀表板">
+      <div id="spurt-badge" class="event-pill spurt-badge" hidden>
+        <span class="event-pill-text">🔥 最後衝刺 ×2</span>
+      </div>
+      <div class="hud" aria-label="極速模式狀態">
+        <div class="stat-card">
+          <span class="stat-label">目前分數</span>
+          <strong id="score-value" class="stat-value">0</strong>
+        </div>
+        <div id="timer-card" class="stat-card stat-card--timer">
+          <span class="stat-label">剩餘時間</span>
+          <strong id="timer-value" class="stat-value">90s</strong>
+        </div>
+        <div class="stat-card stat-card--highscore">
+          <span class="stat-label">最高紀錄</span>
+          <strong id="highscore-value" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="fever-panel" aria-label="Fever 狂熱能量條">
+        <div class="fever-header">
+          <span id="fever-label" class="fever-label">🔥 FEVER 能量</span>
+          <span id="fever-status" class="fever-status">0%</span>
+        </div>
+        <div class="fever-progress-track">
+          <div id="fever-progress-fill" class="fever-progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="event-strip" class="event-strip" aria-live="polite">
+      <div id="mission-banner" class="event-pill mission-banner" hidden>
+        <span class="event-pill-icon" aria-hidden="true">🎯</span>
+        <img id="mission-avatar" class="event-pill-avatar" alt="" hidden />
+        <span id="mission-text" class="event-pill-text"></span>
+        <span id="mission-sec" class="event-pill-sec"></span>
+        <span class="event-pill-track" aria-hidden="true"><span id="mission-fill" class="event-pill-fill"></span></span>
+      </div>
+      <div id="golden-badge" class="event-pill golden-badge" hidden>
+        <img id="golden-avatar" class="event-pill-avatar" alt="" />
+        <span class="event-pill-text"><span class="golden-long">✨ 黃金角色 </span>×3</span>
+        <span id="golden-sec" class="event-pill-sec"></span>
+        <span class="event-pill-track" aria-hidden="true"><span id="golden-fill" class="event-pill-fill"></span></span>
+      </div>
+    </div>
+
+    <section id="board-card" class="board-card">
+      <div
+        id="board"
+        class="board-stage"
+        role="grid"
+        aria-label="8x8 三消棋盤"
+      >
+        <div id="board-grid" class="board-grid" aria-hidden="true"></div>
+        <div id="tile-layer" class="tile-layer"></div>
+        <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        <div id="board-toast" class="board-toast" role="status" aria-live="polite" hidden></div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <button id="restart-btn" class="primary-btn" type="button">重新開始</button>
+      <p class="control-hint">點擊或拖曳極速連滑 · +3s 延長時間 · 集滿能量開啟 🔥 FEVER 2倍分！</p>
+    </footer>
+  </main>
+
+  <div
+    id="gameover-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gameover-title"
+    hidden
+  >
+    <div id="modal-fireworks" class="modal-fireworks" aria-hidden="true"></div>
+    <div class="modal-card modal-card--blitz">
+      <div id="modal-emoji" class="modal-emoji" aria-hidden="true">⏰</div>
+      <h2 id="gameover-title" class="modal-title">Time's Up!</h2>
+      <p id="gameover-desc" class="modal-desc">90 秒極速挑戰結束！</p>
+      <div id="new-record-badge" class="new-record-badge" hidden>🎉 NEW RECORD! 新紀錄！</div>
+      <div class="modal-stats">
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">本局總分</span>
+          <strong id="final-score" class="modal-stat-value">0</strong>
+        </div>
+        <div class="modal-stat-item">
+          <span class="modal-stat-label">最高連擊</span>
+          <strong id="final-combo" class="modal-stat-value">x1</strong>
+        </div>
+      </div>
+      <div class="leaderboard-box" aria-label="本地 Top 5 排行榜">
+        <h3 class="leaderboard-title">🏆 Top 5 高分排行榜</h3>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+      </div>
+      <div class="modal-actions">
+        <button id="play-again-btn" class="primary-btn modal-cta" type="button">再玩一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
