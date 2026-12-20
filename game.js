@@ -4,7 +4,7 @@ import {
   CHARACTERS,
   COMBO_CALLOUTS,
   RAINBOW_EASTER_EGGS,
-  TIME_JACKPOT_EASTER_EGG,
+  DUCK_TAX_STAGES,
   V3_CONFIG,
 } from './config.js';
 import { sound } from './audio.js';
@@ -73,8 +73,10 @@ const state = {
   rainbowDetonationCount: 0,
   seenRainbowEggs: new Set(),
   rainbowEggLog: [],
-  lastJackpotAt: -Infinity,
-  jackpotCount: 0,
+  duckStage: 0,
+  duckMultiplier: 1,
+  duckLog: [],
+  duckBombsSpawned: 0,
   rainbowSeqCount: 0,
   hintShownAt: 0,
   selected: null,
@@ -252,7 +254,7 @@ function applyTimeBonusBadge(innerEl, tile) {
   const badge = document.createElement('span');
   badge.className = 'time-bonus-badge';
   badge.setAttribute('aria-hidden', 'true');
-  badge.textContent = `+${BLITZ_CONFIG.timeBonusSeconds}s`;
+  badge.textContent = state.duckStage >= 4 ? '💣' : `+${BLITZ_CONFIG.timeBonusSeconds}s`;
   innerEl.appendChild(badge);
 }
 
@@ -914,6 +916,7 @@ function showEasterEgg(egg, { durationMs = 2000, badge = '', variant = '' } = {}
   const img = document.createElement('img');
   img.className = 'rainbow-easter-img';
   img.src = resolveImageUrl(egg.imageUrl);
+  if (egg.landscape) frame.classList.add('is-landscape');
   img.alt = egg.caption;
   img.draggable = false;
   frame.appendChild(img);
@@ -1001,7 +1004,7 @@ function preloadGameImages() {
     ...CHARACTERS.map((c) => c.imageUrl),
     RAINBOW_EASTER_EGGS.first.imageUrl,
     ...RAINBOW_EASTER_EGGS.rules.map((r) => r.imageUrl),
-    TIME_JACKPOT_EASTER_EGG.imageUrl,
+    ...DUCK_TAX_STAGES.stages.map((st) => st.imageUrl),
   ];
   for (const url of urls) {
     if (!url) continue;
@@ -1093,33 +1096,132 @@ function spawnStarParticles(clearedList) {
   }
 }
 
-function maybeTriggerTimeJackpot(prevTimeMs) {
-  const thresholdMs = TIME_JACKPOT_EASTER_EGG.thresholdSec * 1000;
-  if (!(prevTimeMs <= thresholdMs && state.timeLeftMs > thresholdMs)) return;
-  const now = performance.now();
-  if (now - state.lastJackpotAt < TIME_JACKPOT_EASTER_EGG.cooldownMs) return;
-  state.lastJackpotAt = now;
-  state.jackpotCount += 1;
+// ===== v4 鴨子收稅 4 階段 =====
+const duckHudEl = document.getElementById('duck-hud-badge');
 
-  state.timeLeftMs = Math.max(1000, state.timeLeftMs - TIME_JACKPOT_EASTER_EGG.penaltySec * 1000);
-  state.lastDisplayedSec = -1;
-  state.score += TIME_JACKPOT_EASTER_EGG.bonusScore;
+function formatMultiplier(m) {
+  return m.toFixed(1);
+}
+
+function refreshTimeBonusBadges() {
+  const stage4 = state.duckStage >= 4;
+  for (let r = 0; r < SIZE; r += 1) {
+    for (let c = 0; c < SIZE; c += 1) {
+      const t = state.grid[r]?.[c];
+      const badge = t?.el?.querySelector('.time-bonus-badge');
+      if (badge) badge.textContent = stage4 ? '💣' : `+${BLITZ_CONFIG.timeBonusSeconds}s`;
+    }
+  }
+}
+
+function updateDuckHud() {
+  if (!duckHudEl) return;
+  const label = DUCK_TAX_STAGES.hudLabels[state.duckStage];
+  if (state.duckStage >= 1 && label) {
+    duckHudEl.textContent = label;
+    duckHudEl.dataset.stage = String(state.duckStage);
+    duckHudEl.hidden = false;
+  } else {
+    duckHudEl.hidden = true;
+    duckHudEl.textContent = '';
+    delete duckHudEl.dataset.stage;
+  }
+}
+
+function resetDuckTax() {
+  state.duckStage = 0;
+  state.duckMultiplier = 1;
+  state.duckLog = [];
+  state.duckBombsSpawned = 0;
+  updateDuckHud();
+}
+
+function triggerDuckStage(cfg) {
+  const capMs = cfg.capSec * 1000;
+  const timeBeforeSec = state.timeLeftMs / 1000;
+  let excess = 0;
+  let bonus = 0;
+  if (state.timeLeftMs > capMs) {
+    excess = Math.max(0, Math.round(timeBeforeSec - cfg.capSec));
+    bonus = Math.round(excess * DUCK_TAX_STAGES.basePointsPerSec * cfg.multiplier);
+    state.timeLeftMs = capMs;
+    state.lastDisplayedSec = -1;
+  }
+  state.duckStage = cfg.stage;
+  state.duckMultiplier = cfg.multiplier;
+  if (bonus > 0) state.score += bonus;
+
+  const multText = `永久 ×${formatMultiplier(cfg.multiplier)}`;
+  const sub =
+    excess > 0
+      ? `收割 ${excess}秒 → +${bonus.toLocaleString('en-US')}分｜${multText}`
+      : `未超過${cfg.capSec}秒免扣｜${multText}`;
+
+  state.duckLog.push({
+    stage: cfg.stage,
+    elapsedMs: Math.round(state.elapsedMs),
+    timeBeforeSec: Math.round(timeBeforeSec * 10) / 10,
+    timeAfterSec: Math.round((state.timeLeftMs / 1000) * 10) / 10,
+    excess,
+    bonus,
+    multiplier: cfg.multiplier,
+    caption: cfg.caption,
+    sub,
+  });
+
   updateTimerHud();
-  updateScoreHud({ bumpScore: true });
+  updateScoreHud({ bumpScore: bonus > 0 });
+  updateLastSpurt();
+  updateDuckHud();
+  if (cfg.stage >= 4) refreshTimeBonusBadges();
   timerCardEl.classList.remove('time-jackpot-hit');
   void timerCardEl.offsetWidth;
   timerCardEl.classList.add('time-jackpot-hit');
   window.setTimeout(() => timerCardEl.classList.remove('time-jackpot-hit'), 900);
 
-  showEasterEgg(TIME_JACKPOT_EASTER_EGG, {
-    durationMs: TIME_JACKPOT_EASTER_EGG.durationMs || 2200,
-    badge: TIME_JACKPOT_EASTER_EGG.badge,
-    variant: 'is-jackpot',
-  });
+  showEasterEgg(
+    { id: `duck-stage-${cfg.stage}`, imageUrl: cfg.imageUrl, caption: cfg.caption, landscape: cfg.landscape },
+    { durationMs: DUCK_TAX_STAGES.durationMs, badge: sub, variant: 'is-jackpot' }
+  );
   sound.playJackpot();
   spawnConfetti(80, 50, 45);
   triggerBoardShake('big');
   haptic([30, 40, 30, 40, 80]);
+}
+
+function checkDuckStages() {
+  if (state.isGameOver || state.isFinalBonus) return;
+  for (const cfg of DUCK_TAX_STAGES.stages) {
+    if (cfg.stage > state.duckStage && state.elapsedMs >= cfg.atMs) {
+      triggerDuckStage(cfg);
+    }
+  }
+}
+
+function spawnDuckBombFloat(tile) {
+  const popup = document.createElement('div');
+  popup.className = 'floating-time-bonus floating-duck-bomb';
+  popup.textContent = '💣 轉化炸彈！';
+  popup.style.left = `${((tile.col + 0.5) / SIZE) * 100}%`;
+  popup.style.top = `${((tile.row + 0.45) / SIZE) * 100}%`;
+  fxLayerEl.appendChild(popup);
+  window.setTimeout(() => popup.remove(), 1300);
+}
+
+/** 13:00 起：+3s 改為在盤面隨機一般方塊生成炸彈（每個 +3s 方塊轉 1 顆） */
+function convertTimeBonusToBombs(count) {
+  const placed = [];
+  for (let i = 0; i < count; i += 1) {
+    const pool = collectNormalTiles();
+    if (pool.length === 0) break;
+    const tile = pool[Math.floor(Math.random() * pool.length)];
+    convertTileToReward(tile, 'bomb');
+    spawnDuckBombFloat(tile);
+    placed.push({ r: tile.row, c: tile.col });
+  }
+  state.duckBombsSpawned += placed.length;
+  sound.playTimeBonus();
+  return placed;
 }
 
 function spawnTimeBonusFloat(r, c, sec) {
@@ -1925,7 +2027,8 @@ async function triggerWaveClear(wave, session) {
       extra * GAME_CONFIG.extraTileBonus +
       specialBonus) *
     state.comboCount;
-  const points = Math.round(rawPoints * feverMult * spurtMult * goldenMult);
+  const duckMult = state.duckMultiplier || 1;
+  const points = Math.round(rawPoints * feverMult * spurtMult * goldenMult * duckMult);
 
   state.score += points;
   updateScoreHud({ bumpScore: true });
@@ -1935,17 +2038,19 @@ async function triggerWaveClear(wave, session) {
   for (const item of clearedItems) {
     if (item.timeBonus) {
       bonusCount += 1;
-      spawnTimeBonusFloat(item.r, item.c, BLITZ_CONFIG.timeBonusSeconds);
+      if (state.duckStage < 4) spawnTimeBonusFloat(item.r, item.c, BLITZ_CONFIG.timeBonusSeconds);
     }
   }
   if (bonusCount > 0 && !state.isFinalBonus && !state.isGameOver) {
-    const prevTimeMs = state.timeLeftMs;
-    state.timeLeftMs += bonusCount * BLITZ_CONFIG.timeBonusSeconds * 1000;
-    updateTimerHud();
-    flashTimeAdded();
-    sound.playTimeBonus();
-    maybeTriggerTimeJackpot(prevTimeMs);
-    updateLastSpurt();
+    if (state.duckStage >= 4) {
+      convertTimeBonusToBombs(bonusCount);
+    } else {
+      state.timeLeftMs += bonusCount * BLITZ_CONFIG.timeBonusSeconds * 1000;
+      updateTimerHud();
+      flashTimeAdded();
+      sound.playTimeBonus();
+      updateLastSpurt();
+    }
   }
 
   // 累積 Fever 能量
@@ -2510,6 +2615,7 @@ function startGameLoop() {
 
     // v3：任務／黃金角色／最後衝刺計時
     tickV3(dt);
+  checkDuckStages();
 
     // 3. 安全補位巡檢（防止任何欄位卡在 pendingGravity）
     if (state.pendingGravityCols.size > 0) {
@@ -2988,8 +3094,6 @@ function initGame() {
   state.rainbowDetonationCount = 0;
   state.seenRainbowEggs = new Set();
   state.rainbowEggLog = [];
-  state.lastJackpotAt = -Infinity;
-  state.jackpotCount = 0;
   state.rainbowSeqCount = 0;
   boardStageEl.classList.remove('is-rainbow-charging', 'is-hitstop');
   state.selected = null;
@@ -3002,6 +3106,7 @@ function initGame() {
   clearHint();
   clearRainbowEasterEgg();
   resetV3();
+  resetDuckTax();
   modalEl.hidden = true;
   modalFireworksEl.innerHTML = '';
   toastEl.hidden = true;
@@ -3172,7 +3277,9 @@ window.__cindy = {
       rainbowCount: state.rainbowDetonationCount,
       seen: [...state.seenRainbowEggs],
       eggLog: state.rainbowEggLog.slice(),
-      jackpotCount: state.jackpotCount,
+      duckStage: state.duckStage,
+      duckMultiplier: state.duckMultiplier,
+      elapsedMs: Math.round(state.elapsedMs),
       isGameOver: state.isGameOver,
       isFever: state.isFever,
       sessionId: state.sessionId,
@@ -3242,6 +3349,23 @@ window.__cindy = {
   },
   setAutoEvents(on) {
     state.autoEvents = Boolean(on);
+  },
+  setElapsedSec(sec) {
+    state.elapsedMs = Math.max(0, sec * 1000);
+    checkDuckStages();
+  },
+  duck() {
+    return {
+      stage: state.duckStage,
+      multiplier: state.duckMultiplier,
+      elapsedMs: Math.round(state.elapsedMs),
+      timeLeftSec: state.timeLeftMs / 1000,
+      score: state.score,
+      log: state.duckLog.slice(),
+      bombsSpawned: state.duckBombsSpawned,
+      hudHidden: duckHudEl ? duckHudEl.hidden : null,
+      hudText: duckHudEl ? duckHudEl.textContent : null,
+    };
   },
   v3() {
     const m = state.mission;

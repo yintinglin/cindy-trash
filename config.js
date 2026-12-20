@@ -161,17 +161,29 @@ export const RAINBOW_EASTER_EGGS = {
   ],
 };
 
-/** 剩餘時間加到超過 120 秒：扣 30 秒、加 1,000,000 分 */
-export const TIME_JACKPOT_EASTER_EGG = {
-  id: 'timejackpot',
-  imageUrl: './assets/時間太多彩蛋.jpg',
-  caption: '被鴨子發現你時間太多了捏',
-  badge: '-30秒  +1,000,000分！',
-  durationMs: 2200,
-  thresholdSec: 120,
-  penaltySec: 30,
-  bonusScore: 1000000,
-  cooldownMs: 1500,
+/**
+ * v4 鴨子收稅 4 階段（依本局已玩時間 elapsedMs 觸發，每階每局一次）
+ * - 0:00 起：+3s、倍率 ×1
+ * - 3:00 1 階：×1.5，超過 90 秒的每秒 +10萬×1.5，切齊 90 秒
+ * - 7:00 2 階：×2.0，超過 90 秒的每秒 +10萬×2.0，切齊 90 秒
+ * - 10:00 3 階：×2.5，超過 90 秒的每秒 +10萬×2.5，切齊 90 秒（仍 +3s）
+ * - 13:00 4 階：×3.0，超過 120 秒的每秒 +10萬×3.0，切齊 120 秒；之後不再加秒，改為生成炸彈
+ */
+export const DUCK_TAX_STAGES = {
+  durationMs: 3400,
+  basePointsPerSec: 100000,
+  stages: [
+    { stage: 1, atMs: 180000, multiplier: 1.5, capSec: 90, imageUrl: './assets/時間太多彩蛋.jpg', caption: '偶看你好像很會玩ㄛ呱', landscape: false },
+    { stage: 2, atMs: 420000, multiplier: 2.0, capSec: 90, imageUrl: './assets/鴨子2階_蝴蝶結.jpg', caption: '玩這麼久都不用睡覺的嗎呱', landscape: false },
+    { stage: 3, atMs: 600000, multiplier: 2.5, capSec: 90, imageUrl: './assets/鴨子3階_魔法師.jpg', caption: '太扯了吧呱 你專門玩這個的嗎', landscape: false },
+    { stage: 4, atMs: 780000, multiplier: 3.0, capSec: 120, imageUrl: './assets/鴨子4階_大鯊魚.jpg', caption: '鴨子鯊鯊要來徵收你的秒數了呱！', landscape: true },
+  ],
+  hudLabels: {
+    1: '🦆 1階 ×1.5',
+    2: '🦆 2階 ×2.0',
+    3: '🦆 3階 ×2.5',
+    4: '🦈 4階 ×3.0 (💣)',
+  },
 };
 
 /**

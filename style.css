@@ -2689,3 +2689,55 @@ body {
 @media (max-width: 480px) {
   .spurt-badge { top: -7px; height: 20px; }
 }
+
+/* ===== v4 鴨子收稅 HUD 徽章（絕對定位，不影響版面） ===== */
+.duck-hud-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 7;
+  height: 21px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  color: #ffffff;
+  font-family: "Fredoka", "Nunito", "Noto Sans TC", sans-serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 0 rgba(30, 64, 175, 0.55), 0 4px 10px rgba(15, 23, 42, 0.25);
+}
+.duck-hud-badge[hidden] { display: none !important; }
+.duck-hud-badge[data-stage="4"] {
+  background: linear-gradient(135deg, #f97316 0%, #dc2626 100%);
+  box-shadow: 0 2px 0 rgba(127, 29, 29, 0.55), 0 0 12px rgba(251, 146, 60, 0.8);
+}
+@media (max-width: 480px) {
+  .duck-hud-badge { top: -8px; right: 8px; height: 19px; font-size: 10.5px; padding: 0 7px; }
+}
+
+/* v4：非正方形彩蛋照片（大鯊魚＋唐老鴨）完整入鏡，零裁切 */
+.rainbow-easter-frame.is-landscape {
+  width: auto;
+  max-width: min(92vw, 460px);
+  aspect-ratio: auto;
+}
+.rainbow-easter-frame.is-landscape .rainbow-easter-img {
+  width: auto;
+  height: auto;
+  max-width: min(calc(92vw - 18px), 442px);
+  max-height: 52vh;
+  object-fit: contain;
+  object-position: center center;
+}
+.floating-duck-bomb {
+  color: #fff7ed !important;
+  font-size: clamp(15px, 4.2vw, 21px) !important;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #7c2d12, 0 0 10px rgba(249, 115, 22, 0.95) !important;
+}
